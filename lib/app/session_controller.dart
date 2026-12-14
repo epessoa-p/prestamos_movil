@@ -243,8 +243,18 @@ class SessionController extends ChangeNotifier {
     if (error is DioException) {
       final statusCode = error.response?.statusCode;
       final data = error.response?.data;
+      // Login: el servidor explica el motivo (credenciales, intentos restantes, espera de N minutos
+      // (429) o usuario bloqueado por intentos fallidos (423)).
+      if ((statusCode == 401 || statusCode == 423 || statusCode == 429) &&
+          data is Map &&
+          (data['message']?.toString().isNotEmpty ?? false)) {
+        return data['message'].toString();
+      }
       if (statusCode == 401) {
         return 'Credenciales incorrectas o token inválido.';
+      }
+      if (statusCode == 423 || statusCode == 429) {
+        return 'Acceso bloqueado temporalmente por intentos fallidos. Intenta más tarde.';
       }
       if (statusCode == 403) {
         return data is Map && data['code'] == 'app_expired'
